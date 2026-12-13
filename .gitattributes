@@ -1,0 +1,2 @@
+# Kabuk betikleri her platformda LF ile gelsin (Windows core.autocrlf=true dahil).
+*.sh text eol=lf
