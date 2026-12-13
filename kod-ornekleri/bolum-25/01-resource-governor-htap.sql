@@ -28,20 +28,28 @@ GO
 
 -- 2) Workload group'lar
 IF NOT EXISTS (SELECT 1 FROM sys.resource_governor_workload_groups WHERE name = 'oltp_wg')
-    CREATE WORKLOAD GROUP oltp_wg USING oltp_pool
-    WITH (IMPORTANCE = HIGH, REQUEST_MAX_CPU_TIME_SEC = 30);
+    CREATE WORKLOAD GROUP oltp_wg
+    WITH (IMPORTANCE = HIGH, REQUEST_MAX_CPU_TIME_SEC = 30)
+    USING oltp_pool;
 
 IF NOT EXISTS (SELECT 1 FROM sys.resource_governor_workload_groups WHERE name = 'olap_wg')
-    CREATE WORKLOAD GROUP olap_wg USING olap_pool
+    CREATE WORKLOAD GROUP olap_wg
     WITH (IMPORTANCE = MEDIUM, REQUEST_MAX_CPU_TIME_SEC = 900,
-          REQUEST_MAX_MEMORY_GRANT_PERCENT = 25);  -- memory grant sınırı group seçeneğidir
+          REQUEST_MAX_MEMORY_GRANT_PERCENT = 25)  -- memory grant sınırı group seçeneğidir
+    USING olap_pool;
 
 IF NOT EXISTS (SELECT 1 FROM sys.resource_governor_workload_groups WHERE name = 'ai_wg')
-    CREATE WORKLOAD GROUP ai_wg USING ai_pool
-    WITH (IMPORTANCE = LOW, REQUEST_MAX_CPU_TIME_SEC = 3600);
+    CREATE WORKLOAD GROUP ai_wg
+    WITH (IMPORTANCE = LOW, REQUEST_MAX_CPU_TIME_SEC = 3600)
+    USING ai_pool;
 GO
 
 -- 3) Classifier function
+-- Script yeniden koşulabilsin: bağlı sınıflandırıcı önce ayrılır (Msg 10920)
+ALTER RESOURCE GOVERNOR WITH (CLASSIFIER_FUNCTION = NULL);
+ALTER RESOURCE GOVERNOR RECONFIGURE;
+GO
+
 IF OBJECT_ID('dbo.fn_classify_workload','FN') IS NOT NULL
     DROP FUNCTION dbo.fn_classify_workload;
 GO
