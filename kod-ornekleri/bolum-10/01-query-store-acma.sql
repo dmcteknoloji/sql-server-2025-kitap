@@ -24,14 +24,9 @@ ALTER DATABASE demo SET QUERY_STORE (
 );
 GO
 
--- 2025: secondary replica'da da QS aktif olabilir
--- Doğru sözdizimi: QUERY_STORE seçenekleri içinde CAPTURE_MODE_FOR_SECONDARY
--- (ayrı bir SET QUERY_STORE_FOR_SECONDARY = ON komutu değil)
-ALTER DATABASE demo SET QUERY_STORE = ON (
-    OPERATION_MODE = READ_WRITE,
-    CAPTURE_MODE_FOR_SECONDARY = AUTO     -- 2025: readable secondary'larda QS
-);
-GO
+-- 2025: secondary replica'da da Query Store açılabilir (preview).
+-- Always On AG gerektirir, primary replica üzerinde çalıştırılır:
+--   ALTER DATABASE demo FOR SECONDARY SET QUERY_STORE = ON (OPERATION_MODE = READ_WRITE);
 
 -- En çok kaynak tüketen sorgular (CPU)
 SELECT TOP 10

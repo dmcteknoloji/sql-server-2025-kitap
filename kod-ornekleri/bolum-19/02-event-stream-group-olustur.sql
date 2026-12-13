@@ -15,24 +15,21 @@ GO
 
 -- 2) Streaming group: sales.orders tablosundaki değişiklikleri yayınla
 EXEC sys.sp_create_event_stream_group
-    @event_stream_group_name = N'orders_stream',
-    @event_stream_url = N'sb://your-eh-namespace.servicebus.windows.net/orders-events',
-    @event_stream_credential = N'eh_credential',
-    @event_stream_format = N'JSON',           -- veya 'AVRO'
-    @event_stream_partition_count = 4,
-    @event_stream_security_protocol = N'SASL_SSL',
-    @event_stream_authentication = N'EntraIdManagedIdentity';
+    @stream_group_name = N'orders_stream',
+    @destination_type = N'AzureEventHubs',    -- Kafka için 'AzureEventHubsApacheKafka'
+    @destination_location = N'your-eh-namespace.servicebus.windows.net:9093/orders-events',
+    @destination_credential = N'eh_credential';
 GO
 
 -- 3) Group'a tablo ekle
 EXEC sys.sp_add_object_to_event_stream_group
-    @event_stream_group_name = N'orders_stream',
+    @stream_group_name = N'orders_stream',
     @object_name = N'sales.orders';
 GO
 
 -- 4) Birden fazla tablo ekle
 EXEC sys.sp_add_object_to_event_stream_group
-    @event_stream_group_name = N'orders_stream',
+    @stream_group_name = N'orders_stream',
     @object_name = N'sales.order_items';
 GO
 
@@ -63,4 +60,4 @@ GO
 
 -- Durdur ve sil (örnek)
 -- EXEC sys.sp_disable_event_stream;   -- veritabanı düzeyinde durdurur
--- EXEC sys.sp_drop_event_stream_group @event_stream_group_name = N'orders_stream';
+-- EXEC sys.sp_drop_event_stream_group @stream_group_name = N'orders_stream';

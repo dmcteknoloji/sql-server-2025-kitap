@@ -19,8 +19,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.resource_governor_resource_pools WHERE name = '
 
 IF NOT EXISTS (SELECT 1 FROM sys.resource_governor_resource_pools WHERE name = 'olap_pool')
     CREATE RESOURCE POOL olap_pool
-    WITH (MAX_MEMORY_PERCENT = 40, MAX_CPU_PERCENT = 60,
-          REQUEST_MAX_MEMORY_GRANT_PERCENT = 25);
+    WITH (MAX_MEMORY_PERCENT = 40, MAX_CPU_PERCENT = 60);
 
 IF NOT EXISTS (SELECT 1 FROM sys.resource_governor_resource_pools WHERE name = 'ai_pool')
     CREATE RESOURCE POOL ai_pool
@@ -34,7 +33,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.resource_governor_workload_groups WHERE name = 
 
 IF NOT EXISTS (SELECT 1 FROM sys.resource_governor_workload_groups WHERE name = 'olap_wg')
     CREATE WORKLOAD GROUP olap_wg USING olap_pool
-    WITH (IMPORTANCE = MEDIUM, REQUEST_MAX_CPU_TIME_SEC = 900);
+    WITH (IMPORTANCE = MEDIUM, REQUEST_MAX_CPU_TIME_SEC = 900,
+          REQUEST_MAX_MEMORY_GRANT_PERCENT = 25);  -- memory grant sınırı group seçeneğidir
 
 IF NOT EXISTS (SELECT 1 FROM sys.resource_governor_workload_groups WHERE name = 'ai_wg')
     CREATE WORKLOAD GROUP ai_wg USING ai_pool

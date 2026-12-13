@@ -8,9 +8,10 @@
 #      export SQLCMDUSER='kullanici'
 #      export SQLCMDPASSWORD='parola'
 #      export SQLCMDDBNAME='kitap_demo'   # opsiyonel, varsayılan: master
+#      export SQLCMD_TRUST_CERT=1         # yalnız kendinden imzalı sertifikalı test sunucusu için (sqlcmd -C)
 #
 #   2) Çalıştır:
-#      cd /Users/caglarozenc/kitap-sqlserver2025
+#      cd <depo klasörü>
 #      ./kontrol/run-tests.sh                # tüm bölümler
 #      ./kontrol/run-tests.sh bolum-01       # tek bölüm
 #      ./kontrol/run-tests.sh bolum-01 bolum-05  # birden çok bölüm
@@ -52,11 +53,17 @@ done
 
 readonly DBNAME="${SQLCMDDBNAME:-master}"
 
+# ODBC Driver 18 sertifikayı doğrular; test sunucusu için açıkça istenirse -C eklenir.
+# Aşağıda tırnaksız kullanılır: boşsa hiç argüman üretmez.
+TRUST_OPT=''
+[[ "${SQLCMD_TRUST_CERT:-0}" == "1" ]] && TRUST_OPT='-C'
+readonly TRUST_OPT
+
 mkdir -p "$OUT_DIR"
 
 # Bağlantı sağlığını kontrol et
 echo "${C_BLU}[*]${C_OFF} Bağlantı testi: (redacted) db=$DBNAME"
-if ! sqlcmd -S "$SQLCMDSERVER" -U "$SQLCMDUSER" -P "$SQLCMDPASSWORD" -d "$DBNAME" \
+if ! sqlcmd $TRUST_OPT -S "$SQLCMDSERVER" -U "$SQLCMDUSER" -P "$SQLCMDPASSWORD" -d "$DBNAME" \
             -l 10 -t 10 -Q "SELECT @@VERSION;" -h -1 -W >/dev/null 2>"$OUT_DIR/_connection-test.err"; then
   echo "${C_RED}[X]${C_OFF} Bağlantı başarısız. Hata logu: $OUT_DIR/_connection-test.err"
   cat "$OUT_DIR/_connection-test.err"
@@ -67,7 +74,7 @@ echo "${C_GREEN}[+]${C_OFF} Bağlantı OK"
 # Demo veritabanı setup
 if [[ -f "$SETUP_SQL" ]]; then
   echo "${C_BLU}[*]${C_OFF} Setup: $SETUP_SQL"
-  if sqlcmd -S "$SQLCMDSERVER" -U "$SQLCMDUSER" -P "$SQLCMDPASSWORD" -d "$DBNAME" \
+  if sqlcmd $TRUST_OPT -S "$SQLCMDSERVER" -U "$SQLCMDUSER" -P "$SQLCMDPASSWORD" -d "$DBNAME" \
             -b -l 30 -t 60 -i "$SETUP_SQL" > "$OUT_DIR/_setup.txt" 2>&1; then
     echo "${C_GREEN}[+]${C_OFF} Setup tamam"
   else
@@ -135,7 +142,7 @@ for bolum in "${BOLUMLER[@]}"; do
 
     # Kurumsal DB isimlerini maskelemek için opsiyonel pattern:
     #   export REDACT_DB_PATTERN='myproject|myproject_test'
-    if sqlcmd -S "$SQLCMDSERVER" -U "$SQLCMDUSER" -P "$SQLCMDPASSWORD" -d "$DBNAME" \
+    if sqlcmd $TRUST_OPT -S "$SQLCMDSERVER" -U "$SQLCMDUSER" -P "$SQLCMDPASSWORD" -d "$DBNAME" \
               -b -l 30 -t 120 -I -i "$sql" 2>&1 \
        | SRV="$SQLCMDSERVER" USR="$SQLCMDUSER" \
          REDACT_DB_PATTERN="${REDACT_DB_PATTERN:-}" perl -pe '

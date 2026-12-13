@@ -5,7 +5,7 @@
 -- ============================================================================
 
 -- Optimized Locking veritabanı seviyesinde
-ALTER DATABASE demo SET READ_COMMITTED_SNAPSHOT = ON;
+ALTER DATABASE demo SET READ_COMMITTED_SNAPSHOT ON;
 GO
 USE demo;
 GO

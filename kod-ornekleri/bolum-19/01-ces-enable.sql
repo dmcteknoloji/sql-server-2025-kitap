@@ -12,9 +12,10 @@ GO
 ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON;
 GO
 
--- 2) CES feature flag'leri
-EXEC sys.sp_enable_event_stream
-    @event_stream_provider = N'AzureEventHubsAmqp';  -- veya 'AzureEventHubsKafka'
+-- 2) CES'i bu veritabanında aç (parametre almaz; hedef türü stream group'ta verilir)
+-- Not: Learn, *_event_stream_* yordamlarını kaldırılacak diye işaretliyor ve
+-- *_change_event_stream_* adlı karşılıklarını gösteriyor.
+EXEC sys.sp_enable_event_stream;
 GO
 
 -- 3) CES durumunu izle

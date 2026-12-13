@@ -16,7 +16,9 @@ BEGIN
 END
 GO
 
-CREATE DATABASE demo;
+-- Fuzzy string fonksiyonları SQL_* collation desteklemez (Msg 9847), bu yüzden
+-- Windows collation kurulumda verilir.
+CREATE DATABASE demo COLLATE Latin1_General_100_CI_AS_SC_UTF8;
 GO
 
 ALTER DATABASE demo SET COMPATIBILITY_LEVEL = 170;
