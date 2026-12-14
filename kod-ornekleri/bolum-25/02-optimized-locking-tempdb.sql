@@ -5,17 +5,21 @@
 -- ============================================================================
 
 -- Optimized Locking veritabanı seviyesinde
-ALTER DATABASE demo SET READ_COMMITTED_SNAPSHOT = ON;
+ALTER DATABASE demo SET READ_COMMITTED_SNAPSHOT ON;
 GO
 USE demo;
 GO
-ALTER DATABASE SCOPED CONFIGURATION SET OPTIMIZED_LOCKING = ON;
+-- Optimized Locking için önce Accelerated Database Recovery açık olmalı
+ALTER DATABASE demo SET ACCELERATED_DATABASE_RECOVERY = ON;
+GO
+ALTER DATABASE demo SET OPTIMIZED_LOCKING = ON;
 GO
 
 -- Doğrulama
 SELECT name,
        is_read_committed_snapshot_on,
-       is_accelerated_database_recovery_on
+       is_accelerated_database_recovery_on,
+       is_optimized_locking_on
 FROM sys.databases
 WHERE name = N'demo';
 GO
@@ -24,14 +28,16 @@ GO
 USE master;
 GO
 
+-- Yüzde sınırı yalnız tempdb dosyalarında MAXSIZE tanımlıysa uygulanır.
+-- MAXSIZE yoksa GROUP_MAX_TEMPDB_DATA_MB ile sabit sınır verilebilir.
 ALTER WORKLOAD GROUP olap_wg
-WITH (REQUEST_MAX_TEMPDB_GRANT_PERCENT = 30);
+WITH (GROUP_MAX_TEMPDB_DATA_PERCENT = 30);
 
 ALTER WORKLOAD GROUP oltp_wg
-WITH (REQUEST_MAX_TEMPDB_GRANT_PERCENT = 5);
+WITH (GROUP_MAX_TEMPDB_DATA_PERCENT = 5);
 
 ALTER WORKLOAD GROUP ai_wg
-WITH (REQUEST_MAX_TEMPDB_GRANT_PERCENT = 15);
+WITH (GROUP_MAX_TEMPDB_DATA_PERCENT = 15);
 
 ALTER RESOURCE GOVERNOR RECONFIGURE;
 GO

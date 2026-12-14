@@ -38,9 +38,10 @@ GO
 
 -- MERGE (upsert pattern)
 CREATE TABLE #incoming_customers (
-    email NVARCHAR(254) PRIMARY KEY,
-    full_name NVARCHAR(200) NOT NULL,
-    city NVARCHAR(80)
+    -- tempdb sunucu collation'ını kullanır; demo veritabanıyla çakışmaması için
+    email NVARCHAR(254) COLLATE DATABASE_DEFAULT PRIMARY KEY,
+    full_name NVARCHAR(200) COLLATE DATABASE_DEFAULT NOT NULL,
+    city NVARCHAR(80) COLLATE DATABASE_DEFAULT
 );
 
 INSERT INTO #incoming_customers VALUES
