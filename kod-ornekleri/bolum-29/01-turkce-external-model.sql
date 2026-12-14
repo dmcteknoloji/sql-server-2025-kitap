@@ -9,8 +9,15 @@
 USE demo;
 GO
 
+-- Database scoped credential için veritabanında master key gerekir (Msg 15581)
+IF NOT EXISTS (SELECT 1 FROM sys.symmetric_keys WHERE name = N'##MS_DatabaseMasterKey##')
+    CREATE MASTER KEY ENCRYPTION BY PASSWORD = N'<karmasik-master-parola>';
+GO
+
 -- Senaryo 1: Azure ML üzerinde host edilmiş BGE-M3 (BAAI multilingual, 1024 boyut)
--- Önkoşul: BAAI/bge-m3 modeli Azure ML real-time endpoint olarak deploy edilmiş
+-- Önkoşul: BAAI/bge-m3 modeli, OpenAI uyumlu embeddings ucu sunan bir sunucuyla
+-- (ör. vLLM ya da Text Embeddings Inference) deploy edilmiş.
+-- Not: API_FORMAT için 'Azure ML' diye bir değer yoktur (Msg 46508).
 
 -- Credential
 CREATE DATABASE SCOPED CREDENTIAL [https://bge-m3-tr.eastus.inference.ml.azure.com/]
@@ -20,8 +27,8 @@ GO
 
 CREATE EXTERNAL MODEL TurkceEmbeddingsAzureML
 WITH (
-    LOCATION = 'https://bge-m3-tr.eastus.inference.ml.azure.com/score',
-    API_FORMAT = 'Azure ML',
+    LOCATION = 'https://bge-m3-tr.eastus.inference.ml.azure.com/v1/embeddings',
+    API_FORMAT = 'OpenAI',
     MODEL_TYPE = EMBEDDINGS,
     MODEL = 'bge-m3',
     CREDENTIAL = [https://bge-m3-tr.eastus.inference.ml.azure.com/]
@@ -29,9 +36,11 @@ WITH (
 GO
 
 -- Senaryo 2: Self-hosted Ollama (KVKK için — veri yurt içinde kalır)
+-- Not: SQL Server dış uca yalnız HTTPS ile gider (Msg 31610). Ollama'nın önüne
+-- TLS sonlandıran bir ters vekil (nginx, Caddy) koyun.
 CREATE EXTERNAL MODEL LocalOllamaBge
 WITH (
-    LOCATION = 'http://ollama-server.local:11434/api/embeddings',
+    LOCATION = 'https://ollama-server.local/api/embed',
     API_FORMAT = 'Ollama',
     MODEL_TYPE = EMBEDDINGS,
     MODEL = 'bge-m3'
@@ -56,5 +65,5 @@ WITH (
 GO
 
 -- Doğrulama: tanımlı modeller
-SELECT name, model_type, location, api_format FROM sys.external_models;
+SELECT name, model_type_desc, location, api_format FROM sys.external_models;
 GO

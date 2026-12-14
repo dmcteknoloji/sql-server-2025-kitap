@@ -62,6 +62,6 @@ FROM sys.dm_change_feed_log_scan_sessions
 ORDER BY start_time DESC;
 GO
 
--- Durdur ve sil (örnek)
+-- Durdur ve sil (örnek). CES açıkken veritabanı silinemez (Msg 3763).
 -- EXEC sys.sp_disable_event_stream;   -- veritabanı düzeyinde durdurur
 -- EXEC sys.sp_drop_event_stream_group @stream_group_name = N'orders_stream';

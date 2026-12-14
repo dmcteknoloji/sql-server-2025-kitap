@@ -9,6 +9,16 @@
 USE master;
 GO
 
+-- Bölüm 19 koşulduysa demo'da Change Event Streaming açık kalır ve veritabanı
+-- silinemez (Msg 3763). Önce akışı kapat. Açık kalmış bir işlem kapatmayı süresiz
+-- bekletmesin diye diğer oturumlar önce düşürülür.
+IF EXISTS (SELECT 1 FROM sys.databases WHERE name = N'demo' AND is_event_stream_enabled = 1)
+BEGIN
+    ALTER DATABASE demo SET RESTRICTED_USER WITH ROLLBACK IMMEDIATE;
+    EXEC demo.sys.sp_disable_event_stream;
+END
+GO
+
 IF DB_ID('demo') IS NOT NULL
 BEGIN
     ALTER DATABASE demo SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
