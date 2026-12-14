@@ -5,19 +5,23 @@
 -- sp_invoke_external_rest_endpoint @credential parametresi bu credential'ı bekler.
 -- ============================================================================
 
-USE master;
+-- Veritabanı kapsamlı credential master içinde oluşturulamaz (Msg 33158).
+USE demo;
+GO
+
+-- SECRET taşıyan credential için veritabanında master key gerekir (Msg 15581).
+-- <...> parolasını kendi parolanızla değiştirin.
+IF NOT EXISTS (SELECT 1 FROM sys.symmetric_keys WHERE name = N'##MS_DatabaseMasterKey##')
+    CREATE MASTER KEY ENCRYPTION BY PASSWORD = N'<karmasik-master-parola>';
 GO
 
 -- 1) Managed Identity (Arc-enabled SQL Server üstünde)
-IF NOT EXISTS (SELECT 1 FROM sys.credentials WHERE name = N'https://api.example.com')
+IF NOT EXISTS (SELECT 1 FROM sys.database_scoped_credentials WHERE name = N'https://api.example.com')
 CREATE DATABASE SCOPED CREDENTIAL [https://api.example.com]
     WITH IDENTITY = 'Managed Identity';
 GO
 
 -- 2) Bearer token credential (Azure OpenAI, Slack vb.)
-USE demo;
-GO
-
 IF NOT EXISTS (SELECT 1 FROM sys.database_scoped_credentials WHERE name = N'https://your-aoai.openai.azure.com')
 CREATE DATABASE SCOPED CREDENTIAL [https://your-aoai.openai.azure.com]
     WITH IDENTITY = 'HTTPEndpointHeaders',

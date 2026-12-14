@@ -20,16 +20,16 @@ BEGIN
 
     -- CTE'den önce ; ayırıcı zorunlu (DECLARE veya başka statement sonrası)
     ;WITH vector_results AS (
-        SELECT TOP (50) WITH APPROXIMATE
+        SELECT
             c.chunk_id,
             ROW_NUMBER() OVER (ORDER BY s.distance ASC) AS rnk
         FROM VECTOR_SEARCH(
-            TABLE = ai.document_chunks,
+            TABLE = ai.document_chunks AS c,
             COLUMN = embedding,
             SIMILAR_TO = @q_emb,
-            METRIC = 'cosine'
+            METRIC = 'cosine',
+            TOP_N = 50
         ) AS s
-        JOIN ai.document_chunks c ON c.chunk_id = s.chunk_id
     ),
 
     -- 2) BM25 (CONTAINSTABLE)

@@ -18,9 +18,9 @@ DECLARE @context NVARCHAR(MAX) = N'';
 DECLARE @start_time DATETIME2 = SYSUTCDATETIME();
 
 -- 1) Sorgu embedding'i
-SET @query_vec = AI_GENERATE_EMBEDDINGS(@query USE MODEL Ada2Embeddings);
+SET @query_vec = AI_GENERATE_EMBEDDINGS(@query USE MODEL aoai_embed_small);
 
--- 2) En yakın N chunk (VECTOR_SEARCH — APPROXIMATE DiskANN)
+-- 2) En yakın N chunk (VECTOR_DISTANCE ile tam arama, vektör dizini gerekmez)
 DECLARE @top_chunks TABLE (rn INT, chunk_id INT, content NVARCHAR(MAX), distance FLOAT);
 
 INSERT INTO @top_chunks

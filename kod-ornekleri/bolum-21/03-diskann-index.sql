@@ -57,10 +57,11 @@ ON ai.document_chunks (embedding)
 WITH (METRIC = 'cosine', TYPE = 'DiskANN', MAXDOP = 4);
 GO
 
--- VECTOR_SEARCH yeni sözdizimi (TOP_N parametresi DEPRECATED; index version 3+):
---   SELECT TOP (10) WITH APPROXIMATE
---   FROM VECTOR_SEARCH(TABLE = ..., COLUMN = embedding,
---                      SIMILAR_TO = @q, METRIC = 'cosine')
+-- VECTOR_SEARCH, SQL Server 2025 (CU11'de denendi):
+--   SELECT c.chunk_id, s.distance
+--   FROM VECTOR_SEARCH(TABLE = ... AS c, COLUMN = embedding,
+--                      SIMILAR_TO = @q, METRIC = 'cosine', TOP_N = 10) AS s;
+-- Azure SQL'deki yeni dizin sürümünde SELECT TOP (10) WITH APPROXIMATE yazılır.
 -- Bkz: Bölüm 23 / 01-vector-search-temel.sql
 
 -- ============================================================================
