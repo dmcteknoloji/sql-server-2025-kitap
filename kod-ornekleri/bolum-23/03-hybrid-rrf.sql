@@ -8,7 +8,7 @@ USE demo;
 GO
 
 CREATE OR ALTER PROCEDURE ai.usp_hybrid_search
-    @query NVARCHAR(MAX),
+    @query NVARCHAR(4000),   -- FREETEXTTABLE nvarchar(max) kabul etmez (Msg 4110)
     @top_k INT = 10,
     @rrf_k INT = 60       -- standard RRF k (60); 1-100 arası
 AS
@@ -32,12 +32,12 @@ BEGIN
         ) AS s
     ),
 
-    -- 2) BM25 (CONTAINSTABLE)
+    -- 2) BM25 (FREETEXTTABLE: düz cümle alır, CONTAINSTABLE arama sözdizimi ister)
     bm25_results AS (
         SELECT TOP (50)
             ft.[KEY] AS chunk_id,
             ROW_NUMBER() OVER (ORDER BY ft.RANK DESC) AS rnk
-        FROM CONTAINSTABLE(ai.document_chunks, content, @query, 50) AS ft
+        FROM FREETEXTTABLE(ai.document_chunks, content, @query, 50) AS ft
     ),
 
     -- 3) RRF birleşim: skor = 1/(k + rank)

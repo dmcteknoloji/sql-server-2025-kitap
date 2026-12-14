@@ -22,6 +22,7 @@ CREATE DATABASE SCOPED CREDENTIAL [https://api.example.com]
 GO
 
 -- 2) Bearer token credential (Azure OpenAI, Slack vb.)
+-- Not: Bölüm 22 / 01 aynı adla Managed Identity credential'ı bekler.
 IF NOT EXISTS (SELECT 1 FROM sys.database_scoped_credentials WHERE name = N'https://your-aoai.openai.azure.com')
 CREATE DATABASE SCOPED CREDENTIAL [https://your-aoai.openai.azure.com]
     WITH IDENTITY = 'HTTPEndpointHeaders',

@@ -3,7 +3,7 @@
 -- ----------------------------------------------------------------------------
 -- Retrieval + LLM çağrısı. Bir kullanıcı sorusu için:
 --   1) Soruyu embed et
---   2) En yakın N chunk'ı bul (VECTOR_SEARCH)
+--   2) En yakın N chunk'ı bul (VECTOR_DISTANCE)
 --   3) LLM'e gönder (sp_invoke_external_rest_endpoint)
 --   4) Yanıtı + audit'i logla
 -- ============================================================================
