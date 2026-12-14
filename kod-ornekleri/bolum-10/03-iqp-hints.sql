@@ -7,19 +7,30 @@
 USE demo;
 GO
 
--- 1) OPPO (Optional Parameter Plan Optimization) — 2025'te otomatik
--- Bu davranış default; ama hint ile zorlanabilir
+-- 1) OPPO (Optional Parameter Plan Optimization): 2025'te varsayılan olarak açık.
+-- Veritabanı düzeyinde yönetilir:
+--   ALTER DATABASE SCOPED CONFIGURATION SET OPTIONAL_PARAMETER_OPTIMIZATION = OFF;
+-- Aşağıdaki hint OPPO ile ilgili değildir, optimized plan forcing'i kapatır.
 DECLARE @cust INT = 1;  -- gerçekte sproc parametresi olur
 SELECT * FROM sales.orders
 WHERE customer_id = @cust OR @cust IS NULL
-OPTION (USE HINT('DISABLE_OPTIMIZED_PLAN_FORCING'));  -- davranışı kontrol et
+OPTION (USE HINT('DISABLE_OPTIMIZED_PLAN_FORCING'));
 GO
 
--- 2) ABORT_QUERY_EXECUTION hint (2025) — kötü sorgu otomatik iptal
-SELECT * FROM sales.orders
-WHERE customer_id IN (SELECT customer_id FROM sales.customers WHERE full_name LIKE N'A%')
-OPTION (USE HINT('ABORT_QUERY_EXECUTION'),
-        MAX_GRANT_PERCENT = 5);
+-- 2) ABORT_QUERY_EXECUTION hint (2025): sorguyu çalıştırmadan reddeder.
+-- Msg 8778 beklenen sonuçtur, bu yüzden TRY/CATCH içinde gösteriliyor.
+-- Gerçek kullanımda hint koda yazılmaz, sorunlu sorguya Query Store'dan verilir:
+--   EXEC sys.sp_query_store_set_hints @query_id = <query_id>,
+--        @query_hints = N'OPTION (USE HINT (''ABORT_QUERY_EXECUTION''))';
+--   Geri almak için: EXEC sys.sp_query_store_clear_hints @query_id = <query_id>;
+BEGIN TRY
+    SELECT * FROM sales.orders
+    WHERE customer_id IN (SELECT customer_id FROM sales.customers WHERE full_name LIKE N'A%')
+    OPTION (USE HINT('ABORT_QUERY_EXECUTION'));
+END TRY
+BEGIN CATCH
+    PRINT CONCAT(N'Sorgu engellendi: ', ERROR_NUMBER(), N' ', ERROR_MESSAGE());
+END CATCH;
 GO
 
 -- 3) Diğer faydalı IQP hint'leri

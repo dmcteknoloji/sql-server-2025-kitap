@@ -2,6 +2,10 @@
 -- 01-tde-acma.sql
 -- ----------------------------------------------------------------------------
 -- Transparent Data Encryption: veri dosyalarını disk seviyesinde şifreler.
+-- Çalıştırmadan önce:
+--   * <...> parolalarını kendi parolanızla değiştirin, yoksa parola kuralı
+--     yüzünden Msg 33064 alırsınız.
+--   * Yollar Windows içindir. Linux'ta /var/opt/mssql/data/ gibi bir klasör yazın.
 -- ============================================================================
 
 USE master;

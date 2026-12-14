@@ -8,6 +8,9 @@ USE demo;
 GO
 
 -- Önkoşul: ai.document_chunks'ta embedding dolu + vector index var
+--   CREATE VECTOR INDEX vi_document_chunks_embedding ON ai.document_chunks(embedding)
+--       WITH (METRIC = 'cosine', TYPE = 'DiskANN');
+--   SQL Server 2025'te vektör dizini olan tablo yazmaya kapanır (Msg 42231).
 
 -- 1) Basit kNN: en yakın 10 chunk
 DECLARE @query_emb VECTOR(1536) = AI_GENERATE_EMBEDDINGS(
@@ -15,39 +18,40 @@ DECLARE @query_emb VECTOR(1536) = AI_GENERATE_EMBEDDINGS(
     USE MODEL aoai_embed_small
 );
 
--- Yeni vector index sözdizimi (version 3+): TOP_N parametresi DEPRECATED.
--- Hata Msg 42274: "Vector search with version 3 index does not support
--- explicit TOP_N parameter" — TOP_N yerine SELECT TOP (N) WITH APPROXIMATE.
-SELECT TOP (10) WITH APPROXIMATE
-    chunk_id,
-    content,
-    distance
+-- SQL Server 2025 (CU11'de denendi): komşu sayısı TOP_N parametresiyle verilir.
+-- Azure SQL'deki yeni dizin sürümünde TOP_N kalkar, yerine
+-- SELECT TOP (N) WITH APPROXIMATE yazılır. Orada TOP_N, Msg 42274 verir.
+SELECT
+    c.chunk_id,
+    c.content,
+    s.distance
 FROM VECTOR_SEARCH(
-    TABLE = ai.document_chunks,
+    TABLE = ai.document_chunks AS c,
     COLUMN = embedding,
     SIMILAR_TO = @query_emb,
-    METRIC = 'cosine'
+    METRIC = 'cosine',
+    TOP_N = 10
 ) AS s
 ORDER BY distance ASC;
 GO
 
--- 2) JOIN ile orijinal tablo
+-- 2) Tablonun diğer sütunları: TABLE içindeki takma adla okunur, JOIN gerekmez
 DECLARE @q VECTOR(1536) = AI_GENERATE_EMBEDDINGS(
     N'optimized locking nedir?' USE MODEL aoai_embed_small
 );
 
-SELECT TOP (5) WITH APPROXIMATE
+SELECT
     c.chunk_id,
     c.source_doc,
     LEFT(c.content, 150) AS preview,
     s.distance
 FROM VECTOR_SEARCH(
-    TABLE = ai.document_chunks,
+    TABLE = ai.document_chunks AS c,
     COLUMN = embedding,
     SIMILAR_TO = @q,
-    METRIC = 'cosine'
+    METRIC = 'cosine',
+    TOP_N = 5
 ) AS s
-JOIN ai.document_chunks c ON c.chunk_id = s.chunk_id
 ORDER BY s.distance ASC;
 GO
 
@@ -56,17 +60,17 @@ DECLARE @q2 VECTOR(1536) = AI_GENERATE_EMBEDDINGS(
     N'klavye' USE MODEL aoai_embed_small
 );
 
-SELECT TOP (5) WITH APPROXIMATE
+SELECT
     c.chunk_id,
     c.content,
     s.distance
 FROM VECTOR_SEARCH(
-    TABLE = ai.document_chunks,
+    TABLE = ai.document_chunks AS c,
     COLUMN = embedding,
     SIMILAR_TO = @q2,
-    METRIC = 'cosine'
+    METRIC = 'cosine',
+    TOP_N = 5
 ) AS s
-JOIN ai.document_chunks c ON c.chunk_id = s.chunk_id
 WHERE c.source_doc = N'product-catalog'   -- post-filter
 ORDER BY s.distance;
 GO

@@ -13,6 +13,13 @@ ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON;
 GO
 
 -- 1) Credential (managed identity için boş identity)
+-- Bölüm 13 / 01 aynı adla api-key taşıyan bir credential oluşturur. O varsa
+-- aşağıdaki blok atlanır ve model api-key'i kullanır. Managed identity için önce:
+--   DROP DATABASE SCOPED CREDENTIAL [https://your-aoai.openai.azure.com];
+IF EXISTS (SELECT 1 FROM sys.database_scoped_credentials
+           WHERE name = N'https://your-aoai.openai.azure.com'
+             AND credential_identity <> N'Managed Identity')
+    PRINT N'Uyarı: bu adda Managed Identity olmayan bir credential var, model onu kullanacak.';
 IF NOT EXISTS (SELECT 1 FROM sys.database_scoped_credentials
                WHERE name = N'https://your-aoai.openai.azure.com')
 CREATE DATABASE SCOPED CREDENTIAL [https://your-aoai.openai.azure.com]

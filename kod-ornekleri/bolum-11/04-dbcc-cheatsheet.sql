@@ -4,6 +4,9 @@
 -- DBA'in günlük cebinde olması gereken DBCC komutları.
 -- ============================================================================
 
+USE demo;
+GO
+
 -- 1) Veritabanı bütünlük kontrolü
 DBCC CHECKDB ('demo') WITH NO_INFOMSGS, ALL_ERRORMSGS;
 GO

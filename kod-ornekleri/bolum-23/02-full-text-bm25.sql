@@ -33,8 +33,7 @@ GO
 -- CONTAINS: anahtar kelime arama
 SELECT TOP 10
     chunk_id,
-    content,
-    RANK() OVER (ORDER BY KEY_VALUE DESC) AS bm25_rank
+    content
 FROM ai.document_chunks
 WHERE CONTAINS(content, N'"vector index" OR "diskann"');
 GO
