@@ -8,7 +8,15 @@
 USE demo;
 GO
 
-DECLARE @sorgu NVARCHAR(MAX) = N'kurumsal sözleşme yenileme şartları';
+-- Önce belgelerin vektörlerini üret (boş kalırsa vektör araması sonuç vermez)
+-- Bu adım belge metnini modelin ucuna gönderir. Veri yurt içinde kalacaksa (KVKK)
+-- aşağıdaki iki model adını LocalOllamaBge yap.
+UPDATE ai.belgeler
+SET embedding = AI_GENERATE_EMBEDDINGS(icerik USE MODEL TurkceEmbeddingsAzureML)
+WHERE embedding IS NULL;
+
+-- FREETEXTTABLE arama metni olarak NVARCHAR(MAX) kabul etmez (Msg 4110)
+DECLARE @sorgu NVARCHAR(4000) = N'kurumsal sözleşme yenileme şartları';
 DECLARE @sorgu_vec VECTOR(1024);
 DECLARE @top_k INT = 20;
 
@@ -32,8 +40,10 @@ ft_results AS (
         ft.RANK AS bm25_rank,
         ROW_NUMBER() OVER (ORDER BY ft.RANK DESC) AS ft_rank
     FROM ai.belgeler b
-    INNER JOIN CONTAINSTABLE(ai.belgeler, icerik, @sorgu, @top_k) ft
+    -- Düz cümle için FREETEXTTABLE; CONTAINSTABLE arama sözdizimi bekler
+    INNER JOIN FREETEXTTABLE(ai.belgeler, icerik, @sorgu, @top_k) AS ft
         ON b.belge_id = ft.[KEY]
+    ORDER BY ft.RANK DESC
 ),
 -- 4) Reciprocal Rank Fusion (k=60 standart)
 fused AS (
